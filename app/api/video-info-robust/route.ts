@@ -48,14 +48,18 @@ export async function POST(request: NextRequest) {
 
       const formats = info.formats || [];
       
-      // Process video formats - be more selective about what we offer
+      // Process video formats - capture ALL available qualities including 4K/8K
       const videoFormats = formats
         .filter((format: any) => {
-          return format.vcodec && format.vcodec !== 'none' && format.height && format.height >= 144;
+          // Filter for video formats with valid height
+          const hasVideo = format.vcodec && format.vcodec !== 'none';
+          const hasHeight = format.height && format.height >= 144;
+          return hasVideo && hasHeight;
         })
         .map((format: any) => ({
           quality: `${format.height}p`,
           height: format.height,
+          width: format.width,
           container: format.ext || 'mp4',
           itag: format.format_id,
           hasAudio: format.acodec && format.acodec !== 'none',
@@ -65,11 +69,12 @@ export async function POST(request: NextRequest) {
           acodec: format.acodec,
           available: true // Mark as actually available
         }))
-        .sort((a: any, b: any) => (b.height || 0) - (a.height || 0))
+        .sort((a: any, b: any) => (b.height || 0) - (a.height || 0)) // Sort by height descending
         .filter((format: any, index: number, self: any[]) => 
+          // Keep unique heights but preserve all quality levels
           index === self.findIndex(f => f.height === format.height)
-        )
-        .slice(0, 6);
+        );
+        // Removed .slice(0, 6) to keep ALL available qualities!
 
       // Process audio formats
       const audioFormats = formats
@@ -88,20 +93,23 @@ export async function POST(request: NextRequest) {
         .sort((a: any, b: any) => (b.audioBitrate || 0) - (a.audioBitrate || 0))
         .slice(0, 4);
 
-      // If no formats found, add some common fallback options
+      // If no formats found, add some common fallback options with full quality range
       if (videoFormats.length === 0) {
-        console.log("No video formats found, adding fallback options");
+        console.log("No video formats found, adding fallback options up to 2160p");
         videoFormats.push(
-          { quality: "720p", height: 720, container: "mp4", itag: "best[height<=720]", hasAudio: true, available: false },
-          { quality: "480p", height: 480, container: "mp4", itag: "best[height<=480]", hasAudio: true, available: false },
-          { quality: "360p", height: 360, container: "mp4", itag: "best[height<=360]", hasAudio: true, available: false }
+          { quality: "2160p", height: 2160, width: 3840, container: "mp4", itag: "best[height<=2160]", hasAudio: true, filesize: null, fps: null, vcodec: "h264", acodec: "aac", available: false },
+          { quality: "1440p", height: 1440, width: 2560, container: "mp4", itag: "best[height<=1440]", hasAudio: true, filesize: null, fps: null, vcodec: "h264", acodec: "aac", available: false },
+          { quality: "1080p", height: 1080, width: 1920, container: "mp4", itag: "best[height<=1080]", hasAudio: true, filesize: null, fps: null, vcodec: "h264", acodec: "aac", available: false },
+          { quality: "720p", height: 720, width: 1280, container: "mp4", itag: "best[height<=720]", hasAudio: true, filesize: null, fps: null, vcodec: "h264", acodec: "aac", available: false },
+          { quality: "480p", height: 480, width: 854, container: "mp4", itag: "best[height<=480]", hasAudio: true, filesize: null, fps: null, vcodec: "h264", acodec: "aac", available: false },
+          { quality: "360p", height: 360, width: 640, container: "mp4", itag: "best[height<=360]", hasAudio: true, filesize: null, fps: null, vcodec: "h264", acodec: "aac", available: false }
         );
       }
 
       if (audioFormats.length === 0) {
         console.log("No audio formats found, adding fallback options");
         audioFormats.push(
-          { quality: "128kbps", container: "m4a", itag: "bestaudio", audioBitrate: 128, available: false }
+          { quality: "128kbps", container: "m4a", itag: "bestaudio", audioBitrate: 128, filesize: null, acodec: "aac", available: false }
         );
       }
 
@@ -156,12 +164,13 @@ export async function POST(request: NextRequest) {
       if (formats.length > 0) {
         const videoDetails = info.videoDetails;
 
-        // Process formats
+        // Process formats - capture ALL available qualities
         const videoFormats = formats
           .filter((format) => format.hasVideo && format.container)
           .map((format) => ({
             quality: format.qualityLabel || `${format.height}p`,
             height: format.height || 360,
+            width: format.width || 640,
             container: format.container,
             itag: format.itag,
             hasAudio: format.hasAudio,
@@ -171,8 +180,8 @@ export async function POST(request: NextRequest) {
           .filter(
             (format, index, self) =>
               index === self.findIndex((f) => f.height === format.height)
-          )
-          .slice(0, 6);
+          );
+          // Removed .slice(0, 6) to keep ALL qualities!
 
         const audioFormats = formats
           .filter((format) => format.hasAudio && !format.hasVideo && format.container)
@@ -215,10 +224,14 @@ export async function POST(request: NextRequest) {
       const basicInfo = await ytdl.getBasicInfo(url);
       const videoDetails = basicInfo.videoDetails;
 
-      // Create reasonable default formats based on common YouTube offerings
+      // Create reasonable default formats with full quality range up to 2160p
       const defaultVideoFormats = [
-        { quality: "360p", height: 360, container: "mp4", itag: 18, hasAudio: true },
-        { quality: "720p", height: 720, container: "mp4", itag: 22, hasAudio: true },
+        { quality: "2160p", height: 2160, width: 3840, container: "mp4", itag: 313, hasAudio: true },
+        { quality: "1440p", height: 1440, width: 2560, container: "mp4", itag: 271, hasAudio: true },
+        { quality: "1080p", height: 1080, width: 1920, container: "mp4", itag: 137, hasAudio: false },
+        { quality: "720p", height: 720, width: 1280, container: "mp4", itag: 22, hasAudio: true },
+        { quality: "480p", height: 480, width: 854, container: "mp4", itag: 135, hasAudio: false },
+        { quality: "360p", height: 360, width: 640, container: "mp4", itag: 18, hasAudio: true },
       ];
 
       const defaultAudioFormats = [

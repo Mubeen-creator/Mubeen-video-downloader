@@ -122,33 +122,49 @@ export async function POST(request: NextRequest) {
 
     const videoDetails = info?.videoDetails || basicInfo.videoDetails;
 
-    // Process formats more aggressively
-    console.log("Processing formats...");
+    // Process formats more aggressively with 1080p priority
+    console.log("Processing formats with 1080p priority...");
 
-    // Get video formats - be more flexible about what we accept
+    // Get video formats - prioritize 1080p and enhanced quality
     const videoFormats = formats
       .filter((format) => {
         // More flexible filtering - accept formats that look like they have video
         const hasVideo = format.hasVideo || format.height || format.width || format.qualityLabel;
         const hasContainer = format.container || (format.mimeType && format.mimeType.includes('video'));
-        const isReasonableQuality = !format.height || (format.height >= 144 && format.height <= 1080);
+        const isReasonableQuality = !format.height || (format.height >= 144 && format.height <= 2160); // Support up to 4K
         
         return hasVideo && hasContainer && isReasonableQuality;
       })
       .map((format) => ({
         quality: format.qualityLabel || `${format.height || 'Unknown'}p`,
         height: format.height || 360,
+        width: format.width || 640,
         container: format.container || 'mp4',
         itag: format.itag,
         hasAudio: format.hasAudio,
         filesize: format.contentLength,
+        bitrate: format.bitrate,
+        qualityLabel: format.qualityLabel,
       }))
-      .sort((a, b) => (b.height || 0) - (a.height || 0))
+      .sort((a, b) => {
+        // Enhanced sorting: prioritize 1080p, then by height, then by bitrate
+        const is1080a = a.height === 1080 ? 1 : 0;
+        const is1080b = b.height === 1080 ? 1 : 0;
+        
+        if (is1080a && !is1080b) return -1; // 1080p comes first
+        if (!is1080a && is1080b) return 1;
+        
+        // If both are 1080p or both are not, sort by height (descending)
+        if (b.height !== a.height) return b.height - a.height;
+        
+        // If same height, sort by bitrate (higher is better)
+        return (b.bitrate || 0) - (a.bitrate || 0);
+      })
       .filter(
         (format, index, self) =>
           index === self.findIndex((f) => f.height === format.height && f.container === format.container)
       )
-      .slice(0, 6);
+      .slice(0, 12); // Increased from 8 to 12 to capture more quality options including 4K/8K
 
     // Get audio formats - be more flexible
     const audioFormats = formats
@@ -171,16 +187,20 @@ export async function POST(request: NextRequest) {
 
     // If still no formats, add some basic options that might work
     if (videoFormats.length === 0 && audioFormats.length === 0) {
-      console.log("No downloadable formats found, adding basic options");
+      console.log("No downloadable formats found, adding basic options with 1080p priority");
       
       // Add some basic formats that users can try - these might work with the download API
+      // Prioritize 1080p, then 720p, then lower qualities
       const basicVideoFormats = [
-        { quality: "360p", height: 360, container: "mp4", itag: 18, hasAudio: true, filesize: null },
-        { quality: "720p", height: 720, container: "mp4", itag: 22, hasAudio: true, filesize: null },
+        { quality: "1080p", height: 1080, width: 1920, container: "mp4", itag: 137, hasAudio: false, filesize: null },
+        { quality: "720p", height: 720, width: 1280, container: "mp4", itag: 22, hasAudio: true, filesize: null },
+        { quality: "480p", height: 480, width: 854, container: "mp4", itag: 135, hasAudio: false, filesize: null },
+        { quality: "360p", height: 360, width: 640, container: "mp4", itag: 18, hasAudio: true, filesize: null },
       ];
       
       const basicAudioFormats = [
-        { quality: "128kbps", container: "m4a", itag: 140, audioBitrate: 128, filesize: null },
+        { quality: "High Quality", container: "m4a", itag: 140, audioBitrate: 128, filesize: null },
+        { quality: "Medium Quality", container: "webm", itag: 251, audioBitrate: 160, filesize: null },
       ];
       
       return NextResponse.json({
@@ -192,11 +212,12 @@ export async function POST(request: NextRequest) {
         audioFormats: basicAudioFormats,
         method: `enhanced-${method}`,
         warning: "Limited format information available",
-        message: "Basic download options provided. Some formats may not work depending on video restrictions.",
+        message: "Basic download options provided with 1080p priority. Some formats may not work depending on video restrictions.",
         suggestions: [
-          "Try the 360p option first as it's most likely to work",
-          "If downloads fail, the video may have restrictions",
-          "Check if the video plays normally in your browser"
+          "Try the 1080p option first for best quality",
+          "If 1080p fails, try 720p which includes audio",
+          "Some videos may not support 1080p - try lower qualities",
+          "Check if the video plays in 1080p in your browser"
         ],
         debug: {
           totalFormats: formats.length,
@@ -204,7 +225,7 @@ export async function POST(request: NextRequest) {
           audioFormatsFound: basicAudioFormats.length,
           hasBasicInfo: true,
           extractionMethod: method,
-          note: "Using basic fallback formats"
+          note: "Using basic fallback formats with 1080p priority"
         },
       });
     }
@@ -240,6 +261,19 @@ export async function POST(request: NextRequest) {
       response.info = "Only video formats are available for this video.";
     } else if (videoFormats.length > 0 && audioFormats.length > 0) {
       response.info = "Video and audio formats are available for download.";
+    }
+    
+    // Add 1080p availability notice
+    const has1080p = videoFormats.some(f => f.height === 1080);
+    const hasHigherQuality = videoFormats.some(f => f.height > 1080);
+    
+    if (hasHigherQuality) {
+      response.qualityNote = "This video supports quality higher than 1080p!";
+    } else if (has1080p) {
+      response.qualityNote = "1080p quality is available for this video.";
+    } else {
+      const maxHeight = Math.max(...videoFormats.map(f => f.height || 0));
+      response.qualityNote = `Maximum available quality is ${maxHeight}p for this video.`;
     }
 
     return NextResponse.json(response);

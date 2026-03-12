@@ -1,6 +1,7 @@
 export interface VideoFormat {
   quality: string;
   height?: number;
+  width?: number;
   container: string;
   itag: number;
   hasAudio?: boolean;
@@ -23,6 +24,8 @@ export interface VideoInfo {
 }
 
 export const SUPPORTED_VIDEO_QUALITIES = [
+  { label: '2160p (4K)', height: 2160 },
+  { label: '1440p (2K)', height: 1440 },
   { label: '1080p', height: 1080 },
   { label: '720p', height: 720 },
   { label: '480p', height: 480 },

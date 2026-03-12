@@ -4,12 +4,13 @@ A robust, modern YouTube video downloader built with Next.js that uses multiple 
 
 ## 🚀 Key Features
 
-- 🎥 **Robust Video Downloads**: Multiple extraction methods with automatic fallbacks
+- 🎥 **Enhanced Quality Downloads**: Prioritizes 1080p and higher quality formats with intelligent selection
 - 🎵 **High-Quality Audio**: MP3 conversion with various bitrate options
 - 🛡️ **Anti-Bot Resilience**: Uses both yt-dlp and ytdl-core with intelligent switching
 - 📱 **Responsive Design**: Works seamlessly on all devices
 - 🔧 **Comprehensive Diagnostics**: Built-in troubleshooting and testing tools
 - ⚡ **Real-time Processing**: Live feedback during extraction and download
+- 🎯 **Smart Format Selection**: Automatic recommendation of best available quality
 
 ## 🛠️ Tech Stack
 
@@ -128,10 +129,14 @@ npm run lint   # Run ESLint
 ## Features in Detail
 
 ### Video Downloads
-- Supports all YouTube video qualities up to 1080p
+- Supports YouTube video qualities up to 4K (2160p)
+- **1080p Priority**: Automatically prioritizes 1080p when available
+- Intelligent quality fallback when preferred quality is unavailable
 - Maintains original video and audio quality
 - Multiple format options (MP4, WebM)
 - Efficient streaming for large files
+- **Enhanced Badges**: Visual indicators for 1080p, 720p, HD, and recommended formats
+- **Quality Labels**: Shows resolution, dimensions, and audio availability
 
 ### Audio Downloads
 - High-quality audio extraction

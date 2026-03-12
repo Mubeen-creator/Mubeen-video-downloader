@@ -52,25 +52,66 @@ export async function POST(request: NextRequest) {
         '--no-check-certificates',
         '--no-warnings',
         '--prefer-free-formats',
+        '--merge-output-format', 'mp4',
         '--add-header', 'referer:youtube.com',
         '--add-header', 'user-agent:Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         '-o', '-', // Output to stdout
       ];
 
-      // More flexible format selection for yt-dlp
+      // Enhanced format selection with ORIGINAL SOURCE QUALITY - NO RE-ENCODING
       if (type === 'video') {
         if (format.itag && typeof format.itag === 'string' && format.itag.includes('best')) {
           // If itag is already a yt-dlp format selector, use it directly
           ytdlpOptions.push('-f', format.itag);
+        } else if (format.height && format.height >= 1080) {
+          // For high qualities (1080p+), get ORIGINAL source streams ONLY
+          const height = format.height;
+          const width = format.width || Math.round(height * 16 / 9);
+          
+          console.log(`🎯 Targeting ${height}p (${width}x${height}) - ORIGINAL SOURCE QUALITY (NOT RE-ENCODED)`);
+          
+          // CRITICAL: Download NATIVE resolution, avoid upscaled lower qualities
+          // Prioritize H.264 video + AAC audio for editing compatibility
+          ytdlpOptions.push('-f', 
+            `bestvideo[width=${width}][height=${height}][vcodec^=avc1][acodec=none]+bestaudio[acodec^=mp4a]/` +
+            `bestvideo[height=${height}][vcodec^=avc1][acodec=none]+bestaudio[acodec^=mp4a]/` +
+            `bestvideo[width=${width}][height=${height}][vcodec=h264]+bestaudio[acodec=aac]/` +
+            `bestvideo[height=${height}][vcodec=h264]+bestaudio[acodec=aac]/` +
+            `bestvideo[height<=${height}][vcodec^=avc1][acodec=none]+bestaudio[acodec^=mp4a]/` +
+            `bestvideo[height<=${height}][vcodec=h264]+bestaudio[acodec=aac]/` +
+            `bestvideo[height<=${height}]+bestaudio/` +
+            `best[height<=${height}]/` +
+            `best`
+          );
         } else if (format.itag && !isNaN(Number(format.itag))) {
-          // If itag is a number, try it with fallbacks
-          ytdlpOptions.push('-f', `${format.itag}/best[height<=${format.height || 720}]/best`);
+          // If specific ITAG provided, try it with fallbacks
+          const targetHeight = format.height || 720;
+          ytdlpOptions.push('-f', `${format.itag}/best[height<=${targetHeight}]/best`);
         } else if (format.height) {
-          // Use height-based selection with multiple fallbacks
-          ytdlpOptions.push('-f', `best[height<=${format.height}]/best[height<=${Math.max(360, format.height - 240)}]/best`);
+          // Use height-based selection with ORIGINAL source priority
+          const targetHeight = format.height;
+          if (targetHeight >= 1080) {
+            console.log(`🎯 Targeting ${targetHeight}p - NATIVE resolution (not upscaled)`);
+            ytdlpOptions.push('-f', 
+              `bestvideo[height=${targetHeight}][vcodec^=avc1][acodec=none]+bestaudio[acodec^=mp4a]/` +
+              `bestvideo[height=${targetHeight}][vcodec=h264]+bestaudio[acodec=aac]/` +
+              `bestvideo[height<=${targetHeight}][vcodec^=avc1][acodec=none]+bestaudio[acodec^=mp4a]/` +
+              `bestvideo[height<=${targetHeight}]+bestaudio/` +
+              `best`
+            );
+          } else {
+            ytdlpOptions.push('-f', `best[height<=${targetHeight}]/best[height<=${Math.max(360, targetHeight - 240)}]/best`);
+          }
         } else {
-          // Generic best video
-          ytdlpOptions.push('-f', 'best/best[height<=720]/best[height<=480]/best[height<=360]');
+          // Generic best video - get ORIGINAL source quality
+          console.log('🎯 Getting BEST ORIGINAL source quality (no re-encoding)');
+          ytdlpOptions.push('-f', 
+            'bestvideo[vcodec^=avc1][acodec=none]+bestaudio[acodec^=mp4a]/' +
+            'bestvideo[vcodec=h264][acodec=none]+bestaudio[acodec^=mp4a]/' +
+            'bestvideo[acodec=none]+bestaudio[acodec^=mp4a]/' +
+            'bestvideo+bestaudio/' +
+            'best[height<=1080]/best/best[height<=720]'
+          );
         }
       } else {
         // Audio download - very flexible
@@ -86,11 +127,17 @@ export async function POST(request: NextRequest) {
       ytdlpOptions.push(url);
 
       console.log('YT-DLP command:', 'yt-dlp', ytdlpOptions.join(' '));
+      console.log('Target quality:', format.height ? `${format.height}p (${format.width || format.height * 16/9}x${format.height})` : 'Best available');
 
       // Set headers for download
       const headers = new Headers();
       headers.set('Content-Type', 'application/octet-stream');
       headers.set('Content-Disposition', `attachment; filename="${filename}"`);
+      // Add quality info header
+      if (format.height) {
+        headers.set('X-Quality', `${format.height}p`);
+        headers.set('X-Resolution', `${format.width || Math.round(format.height * 16/9)}x${format.height}`);
+      }
 
       // Create a readable stream from yt-dlp process
       const readableStream = new ReadableStream({
@@ -158,9 +205,9 @@ export async function POST(request: NextRequest) {
       console.log('YT-DLP method failed:', ytdlpError instanceof Error ? ytdlpError.message : 'Unknown');
     }
 
-    // Method 2: Try ytdl-core with enhanced options
+    // Method 2: Try ytdl-core with enhanced options and quality verification
     try {
-      console.log('Attempting ytdl-core download with enhanced options...');
+      console.log('Attempting ytdl-core download with quality verification...');
       
       if (!ytdl.validateURL(url)) {
         throw new Error('Invalid YouTube URL');
@@ -168,19 +215,23 @@ export async function POST(request: NextRequest) {
 
       let stream: any = null;
       
-      // Try different download strategies
+      // Enhanced ytdl-core strategies with EXACT quality matching
       const downloadStrategies = [
         {
-          name: 'specific-itag',
-          options: format.itag ? { quality: format.itag } : null
+          name: 'exact-itag',
+          options: format.itag && !isNaN(Number(format.itag)) ? { quality: Number(format.itag) } : null
         },
         {
           name: 'highest-quality',
-          options: { quality: 'highest' }
+          options: format.height >= 1080 ? { quality: 'highest' as any, filter: 'videoandaudio' as any } : null
         },
         {
-          name: 'lowest-quality',
-          options: { quality: 'lowest' }
+          name: 'height-based',
+          options: format.height ? { quality: format.height.toString() } : null
+        },
+        {
+          name: 'specific-itag',
+          options: format.itag ? { quality: format.itag } : null
         },
         {
           name: 'no-options',

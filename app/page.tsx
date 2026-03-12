@@ -15,7 +15,7 @@ export default function Home() {
               YouTube Video Downloader
             </h1>
             <p className="text-gray-600">
-              Download YouTube videos up to 1080p or extract audio in high quality
+              Download YouTube videos in 1080p quality or higher with enhanced format selection
             </p>
           </div>
           <VideoDownloader />

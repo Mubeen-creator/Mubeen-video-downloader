@@ -23,11 +23,24 @@ export default function DownloadOptions({ videoInfo, onDownload }: DownloadOptio
     }
   };
 
-  const getQualityBadgeColor = (quality: string) => {
-    if (quality.includes('1080')) return 'bg-green-100 text-green-800';
-    if (quality.includes('720')) return 'bg-blue-100 text-blue-800';
-    if (quality.includes('480')) return 'bg-yellow-100 text-yellow-800';
+  const getQualityBadgeColor = (quality: string, height?: number) => {
+    // Enhanced badge colors with 1080p priority
+    if (height === 1080 || quality.includes('1080')) return 'bg-green-100 text-green-800 border-2 border-green-600';
+    if (height === 1440 || quality.includes('1440') || height === 2160 || quality.includes('2160')) return 'bg-purple-100 text-purple-800 border-2 border-purple-600';
+    if (height === 720 || quality.includes('720')) return 'bg-blue-100 text-blue-800';
+    if (height === 480 || quality.includes('480')) return 'bg-yellow-100 text-yellow-800';
     return 'bg-gray-100 text-gray-800';
+  };
+
+  const getRecommendedLabel = (format: VideoFormat) => {
+    // Recommend highest quality first, then best with audio
+    if (format.height === 2160) return 'Ultra HD 4K';
+    if (format.height === 1440) return '2K Quality';
+    if (format.height === 1080) return 'Best Full HD';
+    if (format.height === 720 && format.hasAudio) return 'Recommended HD';
+    if (format.height === 720) return 'HD Quality';
+    if (format.hasAudio && format.height! >= 360) return 'Good';
+    return null;
   };
 
   return (
@@ -57,9 +70,21 @@ export default function DownloadOptions({ videoInfo, onDownload }: DownloadOptio
 
       {activeTab === 'video' && (
         <div className="space-y-3">
-          <h3 className="text-lg font-semibold text-gray-800 mb-4">
-            Video Formats (up to 1080p)
-          </h3>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold text-gray-800">
+              Video Formats (up to 2160p/4K)
+            </h3>
+            {videoInfo.videoFormats.some(f => f.height === 2160) && (
+              <span className="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded-full font-medium">
+                ✓ 4K (2160p) Available
+              </span>
+            )}
+            {videoInfo.videoFormats.some(f => f.height === 1080) && !videoInfo.videoFormats.some(f => f.height === 2160) && (
+              <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full font-medium">
+                ✓ 1080p Available
+              </span>
+            )}
+          </div>
           {videoInfo.videoFormats.length === 0 ? (
             <div className="p-4 border border-gray-200 rounded-lg bg-gray-50">
               <p className="text-gray-500 text-center">
@@ -70,27 +95,46 @@ export default function DownloadOptions({ videoInfo, onDownload }: DownloadOptio
             videoInfo.videoFormats.map((format) => {
               const downloadId = `video-${format.itag}`;
               const isDownloading = downloading === downloadId;
+              const recommendedLabel = getRecommendedLabel(format);
               
               return (
                 <div
                   key={format.itag}
-                  className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50"
+                  className={`flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 ${
+                    format.height === 1080 ? 'border-green-300 bg-green-50' : 'border-gray-200'
+                  }`}
                 >
                   <div className="flex items-center space-x-3">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${getQualityBadgeColor(format.quality)}`}>
+                    <span className={`px-3 py-1.5 rounded-full text-sm font-bold ${getQualityBadgeColor(format.quality, format.height)}`}>
                       {format.quality}
                     </span>
                     <span className="text-gray-600">
                       {format.container.toUpperCase()}
                     </span>
-                    {format.height && (
+                    {format.width && format.height && (
                       <span className="text-sm text-gray-500">
-                        {format.height}p
+                        {format.width}×{format.height}
                       </span>
                     )}
                     {format.hasAudio && (
                       <span className="text-xs text-green-600 bg-green-100 px-2 py-1 rounded">
                         With Audio
+                      </span>
+                    )}
+                    {!format.hasAudio && (
+                      <span className="text-xs text-orange-600 bg-orange-100 px-2 py-1 rounded">
+                        Video Only
+                      </span>
+                    )}
+                    {recommendedLabel && (
+                      <span className={`text-xs px-2 py-1 rounded font-medium ${
+                        recommendedLabel === 'Ultra HD 4K' ? 'bg-purple-200 text-purple-800' :
+                        recommendedLabel === '2K Quality' ? 'bg-indigo-200 text-indigo-800' :
+                        recommendedLabel === 'Best Full HD' ? 'bg-green-200 text-green-800' :
+                        recommendedLabel === 'Recommended HD' ? 'bg-blue-200 text-blue-800' :
+                        'bg-gray-200 text-gray-700'
+                      }`}>
+                        ★ {recommendedLabel}
                       </span>
                     )}
                   </div>

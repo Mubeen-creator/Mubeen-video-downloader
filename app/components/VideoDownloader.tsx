@@ -96,9 +96,9 @@ export default function VideoDownloader() {
     try {
       setError(''); // Clear any previous errors
       
-      // Try robust download API first
-      console.log('Trying robust download API...');
-      let response = await fetch('/api/download-robust', {
+      // Try HIGH QUALITY download API first for best results
+      console.log('Trying high quality download API...');
+      let response = await fetch('/api/download-high-quality', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -106,24 +106,15 @@ export default function VideoDownloader() {
         body: JSON.stringify({ url, format, type }),
       });
 
-      // If robust API fails, try enhanced API as fallback
+      // If high quality API fails, try robust API as fallback
       if (!response.ok) {
-        console.log('Robust download failed, trying enhanced API...');
-        
-        const endpoint = type === 'audio' && 'audioBitrate' in format 
-          ? '/api/download-audio' 
-          : '/api/download-enhanced';
-
-        const body = type === 'audio' && 'audioBitrate' in format
-          ? { url, quality: 'highestaudio' }
-          : { url, format, type };
-
-        response = await fetch(endpoint, {
+        console.log('High quality download failed, trying robust API...');
+        response = await fetch('/api/download-robust', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify(body),
+          body: JSON.stringify({ url, format, type }),
         });
       }
 

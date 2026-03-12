@@ -43,6 +43,14 @@ export default function VideoInfoCard({ videoInfo }: VideoInfoCardProps) {
             <p>
               <span className="font-medium">Available Formats:</span> {videoInfo.videoFormats.length} video, {videoInfo.audioFormats.length} audio
             </p>
+            {(videoInfo as any).qualityNote && (
+              <p>
+                <span className="font-medium">Quality Info:</span> 
+                <span className={`${(videoInfo as any).qualityNote?.includes('1080p') ? 'text-green-600 font-semibold' : 'text-gray-600'}`}>
+                  {' '}{(videoInfo as any).qualityNote}
+                </span>
+              </p>
+            )}
           </div>
           {videoInfo.warning && (
             <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
@@ -56,6 +64,18 @@ export default function VideoInfoCard({ videoInfo }: VideoInfoCardProps) {
               <p className="text-blue-800 text-sm">
                 <span className="font-medium">ℹ️ Info:</span> {videoInfo.info}
               </p>
+            </div>
+          )}
+          {(videoInfo as any).suggestions && (videoInfo as any).suggestions.length > 0 && (
+            <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-md">
+              <p className="text-green-800 text-sm font-medium mb-2">
+                💡 Quality Tips:
+              </p>
+              <ul className="list-disc list-inside space-y-1 text-green-700">
+                {(videoInfo as any).suggestions.map((suggestion: string, index: number) => (
+                  <li key={index}>{suggestion}</li>
+                ))}
+              </ul>
             </div>
           )}
         </div>
