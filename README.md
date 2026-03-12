@@ -1,74 +1,94 @@
 # YouTube Video Downloader
 
-A modern, full-stack YouTube video downloader built with Next.js, React, and TypeScript. Download YouTube videos up to 1080p quality or extract high-quality audio.
+A robust, modern YouTube video downloader built with Next.js that uses multiple extraction methods to handle YouTube's anti-bot measures. Features intelligent fallbacks and comprehensive error handling.
 
-## Features
+## 🚀 Key Features
 
-- 🎥 **Video Downloads**: Support for video qualities up to 1080p (1080p, 720p, 480p, 360p, 240p, 144p)
-- 🎵 **Audio Downloads**: High-quality audio extraction with MP3 conversion
-- 🚀 **Fast Performance**: Streaming downloads to handle large files efficiently
-- 📱 **Responsive Design**: Works on desktop and mobile devices
-- 🎨 **Modern UI**: Clean, intuitive interface built with Tailwind CSS
-- ⚡ **Real-time Processing**: Get video information and download options instantly
+- 🎥 **Robust Video Downloads**: Multiple extraction methods with automatic fallbacks
+- 🎵 **High-Quality Audio**: MP3 conversion with various bitrate options
+- 🛡️ **Anti-Bot Resilience**: Uses both yt-dlp and ytdl-core with intelligent switching
+- 📱 **Responsive Design**: Works seamlessly on all devices
+- 🔧 **Comprehensive Diagnostics**: Built-in troubleshooting and testing tools
+- ⚡ **Real-time Processing**: Live feedback during extraction and download
 
-## Tech Stack
+## 🛠️ Tech Stack
 
 ### Frontend
 - **Next.js 16** - React framework with App Router
-- **React 19** - UI library
-- **TypeScript** - Type safety
-- **Tailwind CSS** - Styling
+- **React 19** - Modern UI library
+- **TypeScript** - Full type safety
+- **Tailwind CSS** - Utility-first styling
 
-### Backend
-- **Next.js API Routes** - Server-side API endpoints
-- **ytdl-core** - YouTube video information and streaming
-- **fluent-ffmpeg** - Audio format conversion
+### Backend & Extraction
+- **@distube/ytdl-core** - Enhanced YouTube downloader
+- **youtube-dl-exec** - yt-dlp wrapper for Node.js
+- **Multiple Fallback APIs** - Robust extraction pipeline
 
-## Installation
+## 📦 Installation
 
-1. Clone the repository:
+1. **Clone the repository:**
 ```bash
 git clone <repository-url>
 cd youtube-video-downloader
 ```
 
-2. Install dependencies:
+2. **Install dependencies:**
 ```bash
 npm install
 ```
 
-3. Run the development server:
+3. **Install yt-dlp (recommended for best compatibility):**
+```bash
+# Windows (using chocolatey)
+choco install yt-dlp
+
+# macOS (using homebrew)
+brew install yt-dlp
+
+# Linux (using pip)
+pip install yt-dlp
+```
+
+4. **Run the development server:**
 ```bash
 npm run dev
 ```
 
-4. Open [http://localhost:3000](http://localhost:3000) in your browser.
+5. **Open [http://localhost:3000](http://localhost:3000)**
 
-## Usage
+## 🎯 Usage
 
-1. **Enter YouTube URL**: Paste any valid YouTube video URL into the input field
-2. **Get Video Info**: Click "Get Info" to fetch video details and available formats
-3. **Choose Format**: Select from available video qualities (up to 1080p) or audio options
-4. **Download**: Click the download button for your preferred format
+### Basic Usage
+1. **Enter YouTube URL** - Paste any valid YouTube video URL
+2. **Get Video Info** - Click "Get Info" to fetch video details using robust extraction
+3. **Choose Format** - Select from available video qualities or audio options
+4. **Download** - Click download to start the process with automatic fallbacks
 
-### Supported URL Formats
-- `https://www.youtube.com/watch?v=VIDEO_ID`
-- `https://youtu.be/VIDEO_ID`
-- `https://youtube.com/embed/VIDEO_ID`
+### Advanced Features
+- **Alternative Downloads** - If standard methods fail, try YT-DLP alternatives
+- **Debug Tools** - Use `/debug` and `/test-robust` for diagnostics
+- **Multiple APIs** - Automatic switching between extraction methods
 
-## API Endpoints
+## 🔧 API Endpoints
 
-### POST `/api/video-info`
-Get video metadata and available formats.
+### Robust APIs (Recommended)
+- **`/api/video-info-robust`** - Multi-method video information extraction
+- **`/api/download-robust`** - Multi-method download with fallbacks
 
-### POST `/api/download`
-Download video or audio in specified format.
+### Enhanced APIs
+- **`/api/video-info-enhanced`** - Enhanced ytdl-core with better error handling
+- **`/api/download-enhanced`** - Enhanced download with multiple strategies
 
-### POST `/api/download-audio`
-Download audio and convert to MP3 format.
+### Specialized APIs
+- **`/api/video-info-ytdlp`** - Direct yt-dlp extraction
+- **`/api/download-ytdlp`** - Direct yt-dlp download
+- **`/api/video-info-minimal`** - Minimal fallback extraction
 
-### POST `/api/qualities`
-Get available video and audio qualities.
+### Testing & Diagnostics
+- **`/api/test`** - Basic API health check
+- **`/api/ytdl-diagnostic`** - Detailed diagnostic information
+- **`/debug`** - Interactive debug page
+- **`/test-robust`** - Robust API testing interface
 
 ## Build for Production
 

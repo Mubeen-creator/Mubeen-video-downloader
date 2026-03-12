@@ -32,7 +32,9 @@ export default function VideoDownloader() {
     setVideoInfo(null);
 
     try {
-      const response = await fetch('/api/video-info-enhanced', {
+      // Try robust API first
+      console.log('Trying robust video info API...');
+      let response = await fetch('/api/video-info-robust', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -40,15 +42,51 @@ export default function VideoDownloader() {
         body: JSON.stringify({ url: url.trim() }),
       });
 
-      const data = await response.json();
+      let data = await response.json();
+
+      // If robust API fails, try enhanced API as fallback
+      if (!response.ok) {
+        console.log('Robust API failed, trying enhanced API...');
+        response = await fetch('/api/video-info-enhanced', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ url: url.trim() }),
+        });
+
+        data = await response.json();
+
+        // If enhanced API also fails, try minimal API
+        if (!response.ok) {
+          console.log('Enhanced API failed, trying minimal API...');
+          response = await fetch('/api/video-info-minimal', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ url: url.trim() }),
+          });
+
+          data = await response.json();
+        }
+      }
 
       if (!response.ok) {
         throw new Error(data.error || 'Failed to fetch video information');
       }
 
+      console.log('Video info retrieved successfully using:', data.method);
       setVideoInfo(data);
+      
+      // Show helpful message if using fallback method
+      if (data.warning || data.message) {
+        setError(`Info: ${data.message || data.warning}`);
+      }
+      
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      console.error('Video info error:', err);
+      setError(err instanceof Error ? err.message : 'An error occurred while fetching video information');
     } finally {
       setLoading(false);
     }
@@ -58,21 +96,36 @@ export default function VideoDownloader() {
     try {
       setError(''); // Clear any previous errors
       
-      const endpoint = type === 'audio' && 'audioBitrate' in format 
-        ? '/api/download-audio' 
-        : '/api/download-enhanced';
-
-      const body = type === 'audio' && 'audioBitrate' in format
-        ? { url, quality: 'highestaudio' }
-        : { url, format, type };
-
-      const response = await fetch(endpoint, {
+      // Try robust download API first
+      console.log('Trying robust download API...');
+      let response = await fetch('/api/download-robust', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ url, format, type }),
       });
+
+      // If robust API fails, try enhanced API as fallback
+      if (!response.ok) {
+        console.log('Robust download failed, trying enhanced API...');
+        
+        const endpoint = type === 'audio' && 'audioBitrate' in format 
+          ? '/api/download-audio' 
+          : '/api/download-enhanced';
+
+        const body = type === 'audio' && 'audioBitrate' in format
+          ? { url, quality: 'highestaudio' }
+          : { url, format, type };
+
+        response = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(body),
+        });
+      }
 
       if (!response.ok) {
         const errorData = await response.json();
@@ -104,16 +157,14 @@ export default function VideoDownloader() {
       document.body.removeChild(link);
       window.URL.revokeObjectURL(downloadUrl);
       
-      // Show success message briefly
-      const successMsg = `${type === 'audio' ? 'Audio' : 'Video'} download started successfully!`;
-      setError(''); // Clear error to show success
+      console.log(`${type === 'audio' ? 'Audio' : 'Video'} download started successfully!`);
       
     } catch (err) {
       console.error('Download error:', err);
       if (err instanceof Error) {
-        setError(err.message);
+        setError(`Download failed: ${err.message}. Try using the alternative download options below.`);
       } else {
-        setError('Download failed. Please try a different quality or video.');
+        setError('Download failed. Please try a different quality or use the alternative download options.');
       }
     }
   };

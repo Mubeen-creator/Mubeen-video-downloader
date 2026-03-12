@@ -178,6 +178,38 @@ export default function DownloadOptions({ videoInfo, onDownload }: DownloadOptio
           )}
         </div>
       )}
+
+      {/* Alternative Download Methods */}
+      <div className="mt-8 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+        <h3 className="text-lg font-semibold text-yellow-800 mb-3">
+          Alternative Download Methods
+        </h3>
+        <p className="text-sm text-yellow-700 mb-4">
+          If the above downloads fail, try these alternative methods that use different extraction techniques:
+        </p>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <button
+            onClick={() => window.open(`/api/download-ytdlp?url=${encodeURIComponent(window.location.href.includes('url=') ? new URLSearchParams(window.location.search).get('url') || '' : '')}&type=video&format=best`, '_blank')}
+            className="px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2"
+          >
+            Download Video (YT-DLP)
+          </button>
+          
+          <button
+            onClick={() => window.open(`/api/download-ytdlp?url=${encodeURIComponent(window.location.href.includes('url=') ? new URLSearchParams(window.location.search).get('url') || '' : '')}&type=audio&format=bestaudio`, '_blank')}
+            className="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2"
+          >
+            Download Audio (YT-DLP)
+          </button>
+        </div>
+        
+        <div className="mt-3 text-xs text-yellow-600">
+          <p>• YT-DLP method requires yt-dlp to be installed on the server</p>
+          <p>• These methods may work when standard downloads fail</p>
+          <p>• Downloads will start automatically if successful</p>
+        </div>
+      </div>
     </div>
   );
 }
