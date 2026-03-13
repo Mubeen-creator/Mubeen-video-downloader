@@ -7,7 +7,7 @@ export async function POST(request: NextRequest) {
   let downloadType: string | null = null;
   
   try {
-    const { url, format, type } = await request.json();
+    const { url, format, type, title } = await request.json();
     
     requestedFormat = format;
     downloadType = type;
@@ -21,29 +21,32 @@ export async function POST(request: NextRequest) {
 
     console.log('High Quality Download: Processing', type, 'format:', JSON.stringify(format, null, 2));
 
-    // Get detailed video info to verify available formats
-    let videoInfo: any;
-    try {
-      console.log('Fetching video information...');
-      videoInfo = await youtubedl(url, {
-        dumpSingleJson: true,
-        noCheckCertificates: true,
-        noWarnings: true,
-        listFormats: true
-      });
-      
-      console.log('Video info retrieved:', {
-        title: videoInfo.title,
-        duration: videoInfo.duration,
-        formatCount: videoInfo.formats?.length || 0
-      });
-    } catch (error) {
-      console.log('Failed to get video info:', error instanceof Error ? error.message : 'Unknown');
-      videoInfo = { title: 'YouTube_Video' };
+    // Use provided title or try to get from YouTube as fallback
+    let videoTitle = title;
+    if (!videoTitle) {
+      try {
+        console.log('Fetching video information...');
+        const videoInfo = await youtubedl(url, {
+          dumpSingleJson: true,
+          noCheckCertificates: true,
+          noWarnings: true,
+          listFormats: true
+        });
+        const info = videoInfo as { title: string; duration?: number; formats?: any[] };
+        videoTitle = info.title;
+        console.log('Video info retrieved:', {
+          title: info.title,
+          duration: info.duration,
+          formatCount: info.formats?.length || 0
+        });
+      } catch (error) {
+        console.log('Failed to get video info:', error instanceof Error ? error.message : 'Unknown');
+        videoTitle = 'YouTube_Video';
+      }
     }
 
     // Create filename with quality indicator
-    const sanitizedTitle = (videoInfo?.title || 'YouTube_Video')
+    const sanitizedTitle = (videoTitle || 'YouTube_Video')
       .replace(/[^\w\s.-]/gi, '')
       .trim()
       .substring(0, 100);
@@ -54,7 +57,7 @@ export async function POST(request: NextRequest) {
       : `${sanitizedTitle}_audio.m4a`;
 
     console.log('Generated filename:', filename);
-    console.log('Original video title:', videoInfo?.title);
+    console.log('Original video title:', videoTitle);
     console.log('Sanitized title:', sanitizedTitle);
 
     // Build yt-dlp command for HIGHEST QUALITY download with PREMIERE PRO COMPATIBILITY

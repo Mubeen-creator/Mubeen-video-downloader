@@ -5,7 +5,7 @@ import { spawn } from 'child_process';
 
 export async function POST(request: NextRequest) {
   try {
-    const { url, format, type } = await request.json();
+    const { url, format, type, title } = await request.json();
 
     if (!url || !format || !type) {
       return NextResponse.json(
@@ -16,24 +16,27 @@ export async function POST(request: NextRequest) {
 
     console.log('Robust Download: Processing', type, 'format:', JSON.stringify(format, null, 2));
 
-    // Get video title for filename
-    let videoTitle = 'YouTube_Video';
-    try {
-      const basicInfo = await ytdl.getBasicInfo(url);
-      videoTitle = basicInfo.videoDetails.title;
-    } catch (error) {
-      console.log('Could not get title from ytdl, trying yt-dlp...');
+    // Use provided title or get from YouTube as fallback
+    let videoTitle = title;
+    if (!videoTitle) {
+      videoTitle = 'YouTube_Video';
       try {
-        const info = await youtubedl(url, {
-          dumpSingleJson: true,
-          noCheckCertificates: true,
-          noWarnings: true
-        });
-        if (typeof info !== 'string' && info.title) {
-          videoTitle = info.title;
+        const basicInfo = await ytdl.getBasicInfo(url);
+        videoTitle = basicInfo.videoDetails.title;
+      } catch (error) {
+        console.log('Could not get title from ytdl, trying yt-dlp...');
+        try {
+          const info = await youtubedl(url, {
+            dumpSingleJson: true,
+            noCheckCertificates: true,
+            noWarnings: true
+          });
+          if (typeof info !== 'string' && info.title) {
+            videoTitle = info.title;
+          }
+        } catch (ytdlpError) {
+          console.log('Could not get title from yt-dlp either, using default');
         }
-      } catch (ytdlpError) {
-        console.log('Could not get title from yt-dlp either, using default');
       }
     }
 

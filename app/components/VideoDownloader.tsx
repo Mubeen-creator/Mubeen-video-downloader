@@ -78,12 +78,12 @@ export default function VideoDownloader() {
 
       console.log('Video info retrieved successfully using:', data.method);
       setVideoInfo(data);
-      
+
       // Show helpful message if using fallback method
       if (data.warning || data.message) {
         setError(`Info: ${data.message || data.warning}`);
       }
-      
+
     } catch (err) {
       console.error('Video info error:', err);
       setError(err instanceof Error ? err.message : 'An error occurred while fetching video information');
@@ -95,7 +95,7 @@ export default function VideoDownloader() {
   const handleDownload = async (format: VideoFormat | AudioFormat, type: 'video' | 'audio') => {
     try {
       setError(''); // Clear any previous errors
-      
+
       // Try HIGH QUALITY download API first for best results
       console.log('Trying high quality download API...');
       let response = await fetch('/api/download-high-quality', {
@@ -103,7 +103,7 @@ export default function VideoDownloader() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ url, format, type }),
+        body: JSON.stringify({ url, format, type, title: videoInfo?.title }),
       });
 
       // If high quality API fails, try robust API as fallback
@@ -114,7 +114,7 @@ export default function VideoDownloader() {
           headers: {
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({ url, format, type }),
+          body: JSON.stringify({ url, format, type, title: videoInfo?.title }),
         });
       }
 
@@ -128,28 +128,30 @@ export default function VideoDownloader() {
       const downloadUrl = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = downloadUrl;
-      
+
       // Get filename from response headers or create one
       const contentDisposition = response.headers.get('content-disposition');
-      let filename = contentDisposition
-        ? contentDisposition.split('filename=')[1]?.replace(/"/g, '')
-        : null;
-      
+      let filename = null;
+      if (contentDisposition) {
+        const match = contentDisposition.match(/filename="([^"]+)"/);
+        filename = match ? match[1] : null;
+      }
+
       if (!filename) {
         const sanitizedTitle = videoInfo?.title.replace(/[^\w\s.-]/gi, '').trim() || 'download';
-        filename = type === 'audio' 
+        filename = type === 'audio'
           ? `${sanitizedTitle}_audio.m4a`
           : `${sanitizedTitle}${type === 'video' && (format as VideoFormat).height ? `_${(format as VideoFormat).height}p` : ''}.mp4`;
       }
-      
+
       link.download = filename;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(downloadUrl);
-      
+
       console.log(`${type === 'audio' ? 'Audio' : 'Video'} download started successfully!`);
-      
+
     } catch (err) {
       console.error('Download error:', err);
       if (err instanceof Error) {
@@ -163,7 +165,7 @@ export default function VideoDownloader() {
   const handleAlternativeDownload = async (type: 'video' | 'audio', quality: string = 'default') => {
     setAlternativeDownloading(true);
     setError('');
-    
+
     try {
       const response = await fetch('/api/download-simple', {
         method: 'POST',
@@ -180,18 +182,23 @@ export default function VideoDownloader() {
       const downloadUrl = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = downloadUrl;
-      
+
       const contentDisposition = response.headers.get('content-disposition');
-      const filename = contentDisposition
-        ? contentDisposition.split('filename=')[1]?.replace(/"/g, '')
-        : `download_${quality}_${type}.${type === 'audio' ? 'mp3' : 'mp4'}`;
-      
+      let filename = null;
+      if (contentDisposition) {
+        const match = contentDisposition.match(/filename="([^"]+)"/);
+        filename = match ? match[1] : null;
+      }
+      if (!filename) {
+        filename = `download_${quality}_${type}.${type === 'audio' ? 'mp3' : 'mp4'}`;
+      }
+
       link.download = filename;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(downloadUrl);
-      
+
     } catch (err) {
       console.error('Alternative download error:', err);
       setError(err instanceof Error ? err.message : 'Alternative download failed');
@@ -240,8 +247,8 @@ export default function VideoDownloader() {
       {videoInfo && (
         <>
           <VideoInfoCard videoInfo={videoInfo} />
-          <DownloadOptions 
-            videoInfo={videoInfo} 
+          <DownloadOptions
+            videoInfo={videoInfo}
             onDownload={handleDownload}
           />
         </>
