@@ -5,7 +5,7 @@ import { VideoInfo, VideoFormat, AudioFormat } from '../lib/youtube-utils';
 
 interface DownloadOptionsProps {
   videoInfo: VideoInfo;
-  onDownload: (format: VideoFormat | AudioFormat, type: 'video' | 'audio') => void;
+  onDownload: (format: VideoFormat | AudioFormat, type: 'video' | 'audio') => Promise<void>;
 }
 
 export default function DownloadOptions({ videoInfo, onDownload }: DownloadOptionsProps) {
@@ -37,21 +37,19 @@ export default function DownloadOptions({ videoInfo, onDownload }: DownloadOptio
       <div className="flex border-b border-gray-200 mb-6">
         <button
           onClick={() => setActiveTab('video')}
-          className={`px-4 py-2 font-medium text-sm ${
-            activeTab === 'video'
+          className={`px-4 py-2 font-medium text-sm ${activeTab === 'video'
               ? 'text-blue-600 border-b-2 border-blue-600'
               : 'text-gray-500 hover:text-gray-700'
-          }`}
+            }`}
         >
           Video Downloads
         </button>
         <button
           onClick={() => setActiveTab('audio')}
-          className={`px-4 py-2 font-medium text-sm ${
-            activeTab === 'audio'
+          className={`px-4 py-2 font-medium text-sm ${activeTab === 'audio'
               ? 'text-blue-600 border-b-2 border-blue-600'
               : 'text-gray-500 hover:text-gray-700'
-          }`}
+            }`}
         >
           Audio Downloads
         </button>
@@ -85,13 +83,12 @@ export default function DownloadOptions({ videoInfo, onDownload }: DownloadOptio
               const downloadId = `video-${format.itag}`;
               const isDownloading = downloading === downloadId;
               const recommendedLabel = getRecommendedLabel(format);
-              
+
               return (
                 <div
                   key={format.itag}
-                  className={`flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 ${
-                    format.height === 1080 ? 'border-green-300 bg-green-50' : 'border-gray-200'
-                  }`}
+                  className={`flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 ${format.height === 1080 ? 'border-green-300 bg-green-50' : 'border-gray-200'
+                    }`}
                 >
                   <div className="flex items-center space-x-3">
                     <span className={`px-3 py-1.5 rounded-full text-sm font-bold ${getQualityBadgeColor(format.quality, format.height)}`}>
@@ -116,21 +113,21 @@ export default function DownloadOptions({ videoInfo, onDownload }: DownloadOptio
                       </span>
                     )}
                     {recommendedLabel && (
-                      <span className={`text-xs px-2 py-1 rounded font-medium ${
-                        recommendedLabel === 'Ultra HD 4K' ? 'bg-purple-200 text-purple-800' :
-                        recommendedLabel === '2K Quality' ? 'bg-indigo-200 text-indigo-800' :
-                        recommendedLabel === 'Best Full HD' ? 'bg-green-200 text-green-800' :
-                        recommendedLabel === 'Recommended HD' ? 'bg-blue-200 text-blue-800' :
-                        'bg-gray-200 text-gray-700'
-                      }`}>
+                      <span className={`text-xs px-2 py-1 rounded font-medium ${recommendedLabel === 'Ultra HD 4K' ? 'bg-purple-200 text-purple-800' :
+                          recommendedLabel === '2K Quality' ? 'bg-indigo-200 text-indigo-800' :
+                            recommendedLabel === 'Best Full HD' ? 'bg-green-200 text-green-800' :
+                              recommendedLabel === 'Recommended HD' ? 'bg-blue-200 text-blue-800' :
+                                'bg-gray-200 text-gray-700'
+                        }`}>
                         ★ {recommendedLabel}
                       </span>
                     )}
                   </div>
                   <button
-                    onClick={() => {
+                    onClick={async () => {
                       setDownloading(downloadId);
-                      onDownload(format, 'video');
+                      await onDownload(format, 'video');
+                      setDownloading(null);
                     }}
                     disabled={isDownloading}
                     className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -159,7 +156,7 @@ export default function DownloadOptions({ videoInfo, onDownload }: DownloadOptio
           <h3 className="text-lg font-semibold text-gray-800 mb-4">
             Audio Formats
           </h3>
-          
+
           {/* High Quality MP3 Option */}
           <div className="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 bg-blue-50">
             <div className="flex items-center justify-between">
@@ -172,9 +169,10 @@ export default function DownloadOptions({ videoInfo, onDownload }: DownloadOptio
                 <span className="text-xs text-blue-600 font-medium">Recommended</span>
               </div>
               <button
-                onClick={() => {
+                onClick={async () => {
                   setDownloading('audio-mp3');
-                  onDownload({ quality: 'High Quality', container: 'mp3', itag: 0, audioBitrate: 128 }, 'audio');
+                  await onDownload({ quality: 'High Quality', container: 'mp3', itag: 0, audioBitrate: 128 }, 'audio');
+                  setDownloading(null);
                 }}
                 disabled={downloading === 'audio-mp3'}
                 className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -205,7 +203,7 @@ export default function DownloadOptions({ videoInfo, onDownload }: DownloadOptio
             videoInfo.audioFormats.slice(0, 3).map((format) => {
               const downloadId = `audio-${format.itag}`;
               const isDownloading = downloading === downloadId;
-              
+
               return (
                 <div
                   key={format.itag}
@@ -225,9 +223,10 @@ export default function DownloadOptions({ videoInfo, onDownload }: DownloadOptio
                     )}
                   </div>
                   <button
-                    onClick={() => {
+                    onClick={async () => {
                       setDownloading(downloadId);
-                      onDownload(format, 'audio');
+                      await onDownload(format, 'audio');
+                      setDownloading(null);
                     }}
                     disabled={isDownloading}
                     className="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -259,7 +258,7 @@ export default function DownloadOptions({ videoInfo, onDownload }: DownloadOptio
         <p className="text-sm text-yellow-700 mb-4">
           If the above downloads fail, try these alternative methods that use different extraction techniques:
         </p>
-        
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <button
             onClick={() => window.open(`/api/download-ytdlp?url=${encodeURIComponent(window.location.href.includes('url=') ? new URLSearchParams(window.location.search).get('url') || '' : '')}&type=video&format=best`, '_blank')}
@@ -267,7 +266,7 @@ export default function DownloadOptions({ videoInfo, onDownload }: DownloadOptio
           >
             Download Video (YT-DLP)
           </button>
-          
+
           <button
             onClick={() => window.open(`/api/download-ytdlp?url=${encodeURIComponent(window.location.href.includes('url=') ? new URLSearchParams(window.location.search).get('url') || '' : '')}&type=audio&format=bestaudio`, '_blank')}
             className="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2"
@@ -275,7 +274,7 @@ export default function DownloadOptions({ videoInfo, onDownload }: DownloadOptio
             Download Audio (YT-DLP)
           </button>
         </div>
-        
+
         <div className="mt-3 text-xs text-yellow-600">
           <p>• YT-DLP method requires yt-dlp to be installed on the server</p>
           <p>• These methods may work when standard downloads fail</p>
