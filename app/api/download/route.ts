@@ -27,16 +27,18 @@ export async function POST(request: NextRequest) {
     let downloadOptions: any;
 
     if (type === 'video') {
-      filename = `${videoDetails.title.replace(/[^\w\s]/gi, '')}_${format.quality}.${format.container}`;
+      filename = `${videoDetails.title.replace(/[^\w\s]/gi, '')}.${format.container}`;
       downloadOptions = { quality: format.itag };
     } else if (type === 'audio') {
-      filename = `${videoDetails.title.replace(/[^\w\s]/gi, '')}_audio.${format.container}`;
+      filename = `${videoDetails.title.replace(/[^\w\s]/gi, '')}.${format.container}`;
       downloadOptions = { quality: format.itag };
     } else {
       return NextResponse.json({ error: 'Invalid download type' }, { status: 400 });
     }
 
-    headers.set('Content-Disposition', `attachment; filename="${filename}"`);
+    // Properly encode filename for Content-Disposition header
+    const encodedFilename = encodeURIComponent(filename).replace(/['()]/g, escape);
+    headers.set('Content-Disposition', `attachment; filename="${filename}"; filename*=UTF-8''${encodedFilename}`);
 
     // Create a readable stream
     const stream = ytdl(url, downloadOptions);

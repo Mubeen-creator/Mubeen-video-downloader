@@ -12,17 +12,6 @@ export default function DownloadOptions({ videoInfo, onDownload }: DownloadOptio
   const [activeTab, setActiveTab] = useState<'video' | 'audio'>('video');
   const [downloading, setDownloading] = useState<string | null>(null);
 
-  const handleDownload = async (format: VideoFormat | AudioFormat, type: 'video' | 'audio') => {
-    const downloadId = `${type}-${format.itag}`;
-    setDownloading(downloadId);
-    
-    try {
-      await onDownload(format, type);
-    } finally {
-      setDownloading(null);
-    }
-  };
-
   const getQualityBadgeColor = (quality: string, height?: number) => {
     // Enhanced badge colors with 1080p priority
     if (height === 1080 || quality.includes('1080')) return 'bg-green-100 text-green-800 border-2 border-green-600';
@@ -139,11 +128,24 @@ export default function DownloadOptions({ videoInfo, onDownload }: DownloadOptio
                     )}
                   </div>
                   <button
-                    onClick={() => handleDownload(format, 'video')}
+                    onClick={() => {
+                      setDownloading(downloadId);
+                      onDownload(format, 'video');
+                    }}
                     disabled={isDownloading}
                     className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {isDownloading ? 'Downloading...' : 'Download'}
+                    {isDownloading ? (
+                      <span className="flex items-center space-x-2">
+                        <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                        </svg>
+                        <span>Downloading...</span>
+                      </span>
+                    ) : (
+                      'Download'
+                    )}
                   </button>
                 </div>
               );
@@ -170,11 +172,24 @@ export default function DownloadOptions({ videoInfo, onDownload }: DownloadOptio
                 <span className="text-xs text-blue-600 font-medium">Recommended</span>
               </div>
               <button
-                onClick={() => handleDownload({ quality: 'High Quality', container: 'mp3', itag: 0, audioBitrate: 128 }, 'audio')}
+                onClick={() => {
+                  setDownloading('audio-mp3');
+                  onDownload({ quality: 'High Quality', container: 'mp3', itag: 0, audioBitrate: 128 }, 'audio');
+                }}
                 disabled={downloading === 'audio-mp3'}
                 className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {downloading === 'audio-mp3' ? 'Converting...' : 'Download MP3'}
+                {downloading === 'audio-mp3' ? (
+                  <span className="flex items-center space-x-2">
+                    <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                    <span>Converting...</span>
+                  </span>
+                ) : (
+                  'Download MP3'
+                )}
               </button>
             </div>
           </div>
@@ -210,11 +225,24 @@ export default function DownloadOptions({ videoInfo, onDownload }: DownloadOptio
                     )}
                   </div>
                   <button
-                    onClick={() => handleDownload(format, 'audio')}
+                    onClick={() => {
+                      setDownloading(downloadId);
+                      onDownload(format, 'audio');
+                    }}
                     disabled={isDownloading}
                     className="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {isDownloading ? 'Downloading...' : 'Download'}
+                    {isDownloading ? (
+                      <span className="flex items-center space-x-2">
+                        <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                        </svg>
+                        <span>Downloading...</span>
+                      </span>
+                    ) : (
+                      'Download'
+                    )}
                   </button>
                 </div>
               );

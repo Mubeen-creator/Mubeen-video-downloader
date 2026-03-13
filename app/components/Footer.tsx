@@ -8,6 +8,9 @@ export default function Footer() {
           <p className="mb-2">
             YouTube Video Downloader - Download videos up to 1080p and audio in high quality
           </p>
+          <p className="text-sm text-blue-600 font-semibold mb-3">
+            Created by Mubeen
+          </p>
           <div className="flex justify-center space-x-6 text-sm">
             <span>✓ Up to 1080p video quality</span>
             <span>✓ High-quality audio extraction</span>

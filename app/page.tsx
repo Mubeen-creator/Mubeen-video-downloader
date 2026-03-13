@@ -17,6 +17,9 @@ export default function Home() {
             <p className="text-gray-600">
               Download YouTube videos in 1080p quality or higher with enhanced format selection
             </p>
+            <p className="text-sm text-blue-600 mt-3 font-medium">
+              Powered by Mubeen
+            </p>
           </div>
           <VideoDownloader />
         </div>

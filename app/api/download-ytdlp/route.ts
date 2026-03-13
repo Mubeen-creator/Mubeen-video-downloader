@@ -72,10 +72,13 @@ export async function POST(request: NextRequest) {
 
     console.log('YT-DLP command options:', ytdlpOptions.join(' '));
 
-    // Set headers for download
+    // Set headers for download with properly encoded filename
     const headers = new Headers();
     headers.set('Content-Type', 'application/octet-stream');
-    headers.set('Content-Disposition', `attachment; filename="${filename}"`);
+    
+    // Properly encode filename for Content-Disposition header
+    const encodedFilename = encodeURIComponent(filename).replace(/['()]/g, escape);
+    headers.set('Content-Disposition', `attachment; filename="${filename}"; filename*=UTF-8''${encodedFilename}`);
 
     // Create a readable stream from yt-dlp process
     const readableStream = new ReadableStream({

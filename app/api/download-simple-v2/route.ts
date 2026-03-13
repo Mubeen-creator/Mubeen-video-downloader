@@ -80,10 +80,13 @@ export async function POST(request: NextRequest) {
       }, { status: 422 });
     }
 
-    // Set headers for download
+    // Set headers for download with properly encoded filename
     const headers = new Headers();
     headers.set('Content-Type', 'application/octet-stream');
-    headers.set('Content-Disposition', `attachment; filename="${filename}"`);
+    
+    // Properly encode filename for Content-Disposition header
+    const encodedFilename = encodeURIComponent(filename).replace(/['()]/g, escape);
+    headers.set('Content-Disposition', `attachment; filename="${filename}"; filename*=UTF-8''${encodedFilename}`);
 
     // Convert to web stream
     const readableStream = new ReadableStream({

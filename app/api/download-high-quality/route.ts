@@ -48,22 +48,26 @@ export async function POST(request: NextRequest) {
       .trim()
       .substring(0, 100);
     
-    const qualityTag = format.height ? `_${format.height}p` : '_HQ';
+    const qualityTag = format.height ? `_${format.height}p` : '';
     const filename = type === 'video' 
-      ? `${sanitizedTitle}${qualityTag}.${format.container || 'mp4'}`
-      : `${sanitizedTitle}_audio.${format.container || 'm4a'}`;
+      ? `${sanitizedTitle}${qualityTag}.mp4`
+      : `${sanitizedTitle}_audio.m4a`;
 
     console.log('Generated filename:', filename);
+    console.log('Original video title:', videoInfo?.title);
+    console.log('Sanitized title:', sanitizedTitle);
 
     // Build yt-dlp command for HIGHEST QUALITY download with PREMIERE PRO COMPATIBILITY
     const ytdlpOptions = [
       '--no-check-certificates',
       '--no-warnings',
-      '--merge-output-format', 'mp4', // Merge into MP4 format
+      '--merge-output-format', 'mp4', // Force MP4 container format
+      '--remux-video', 'mp4', // Remux to MP4 if needed
       '--add-header', 'referer:youtube.com',
       '--add-header', 'user-agent:Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
       '-o', '-', // Output to stdout
       '--no-playlist', // Download single video only
+      '--prefer-avc', // Prefer H.264/H.264 codecs for best compatibility
     ];
 
     // Enhanced format selection for ORIGINAL SOURCE QUALITY - NO RE-ENCODING
@@ -76,6 +80,7 @@ export async function POST(request: NextRequest) {
         
         // CRITICAL: Only download ORIGINAL streams, avoid ANY re-encoded formats
         // Priority: Original H.264 > Original VP9 (we'll accept it) > Fallback
+        // Use height= for EXACT native resolution (prevents upscaling)
         ytdlpOptions.push('-f', 
           `bestvideo[width=${width}][height=${format.height}][vcodec^=avc1][acodec=none]+bestaudio[acodec^=mp4a]/` +
           `bestvideo[height=${format.height}][vcodec^=avc1][acodec=none]+bestaudio[acodec^=mp4a]/` +
@@ -85,8 +90,7 @@ export async function POST(request: NextRequest) {
           `bestvideo[height=${format.height}][vcodec=h264]+bestaudio[acodec=aac]/` +
           `bestvideo[height<=${format.height}][vcodec^=avc1][acodec=none]+bestaudio[acodec^=mp4a]/` +
           `bestvideo[height<=${format.height}][vcodec=h264]+bestaudio[acodec=aac]/` +
-          `bestvideo[height<=${format.height}]+bestaudio/` +
-          `best`
+          `bestvideo+bestaudio/best`
         );
         
       } else if (format.height && format.height >= 1080) {
@@ -94,6 +98,7 @@ export async function POST(request: NextRequest) {
         console.log(`🎯 Targeting 1080p Full HD - ORIGINAL BROADCAST QUALITY (NOT DOWNSCALED)`);
         
         // CRITICAL: Ensure we get NATIVE 1080p, not 720p upscaled to 1080p
+        // Use height=1080 FIRST (exact match), then fallback
         ytdlpOptions.push('-f', 
           `bestvideo[height=1080][vcodec^=avc1][acodec=none]+bestaudio[acodec^=mp4a]/` +
           `bestvideo[height=1080][vcodec=h264][acodec=none]+bestaudio[acodec^=mp4a]/` +
@@ -103,9 +108,7 @@ export async function POST(request: NextRequest) {
           `bestvideo[vcodec=h264][acodec=none]+bestaudio[acodec^=mp4a]/` +
           `bestvideo[height<=1080][vcodec^=avc1][acodec=none]+bestaudio[acodec^=mp4a]/` +
           `bestvideo[height<=1080][vcodec=h264]+bestaudio[acodec=aac]/` +
-          `bestvideo[height<=1080]+bestaudio/` +
-          `best[height<=1080]/` +
-          `best`
+          `bestvideo+bestaudio/best`
         );
         
       } else if (format.itag && !isNaN(Number(format.itag))) {
@@ -149,10 +152,13 @@ export async function POST(request: NextRequest) {
     console.log('YT-DLP command:', 'yt-dlp', ytdlpOptions.join(' '));
     console.log('Expected quality:', format.height ? `${format.height}p` : 'Best available');
 
-    // Set headers for download
+    // Set headers for download - properly encode filename
     const headers = new Headers();
     headers.set('Content-Type', 'application/octet-stream');
-    headers.set('Content-Disposition', `attachment; filename="${filename}"`);
+    
+    // Properly encode filename for Content-Disposition header
+    const encodedFilename = encodeURIComponent(filename).replace(/['()]/g, escape);
+    headers.set('Content-Disposition', `attachment; filename="${filename}"; filename*=UTF-8''${encodedFilename}`);
     
     // Add quality verification headers
     if (format.height) {

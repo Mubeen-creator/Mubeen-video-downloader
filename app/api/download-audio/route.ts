@@ -18,11 +18,14 @@ export async function POST(request: NextRequest) {
     const info = await ytdl.getInfo(url);
     const videoDetails = info.videoDetails;
 
-    // Set headers for MP3 download
+    // Set headers for MP3 download with properly encoded filename
     const headers = new Headers();
     headers.set('Content-Type', 'audio/mpeg');
-    const filename = `${videoDetails.title.replace(/[^\w\s]/gi, '')}_audio.mp3`;
-    headers.set('Content-Disposition', `attachment; filename="${filename}"`);
+    const filename = `${videoDetails.title.replace(/[^\w\s]/gi, '')}.mp3`;
+    
+    // Properly encode filename for Content-Disposition header
+    const encodedFilename = encodeURIComponent(filename).replace(/['()]/g, escape);
+    headers.set('Content-Disposition', `attachment; filename="${filename}"; filename*=UTF-8''${encodedFilename}`);
 
     // Create audio stream
     const audioStream = ytdl(url, {

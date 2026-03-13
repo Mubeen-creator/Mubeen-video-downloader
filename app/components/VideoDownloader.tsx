@@ -138,8 +138,8 @@ export default function VideoDownloader() {
       if (!filename) {
         const sanitizedTitle = videoInfo?.title.replace(/[^\w\s.-]/gi, '').trim() || 'download';
         filename = type === 'audio' 
-          ? `${sanitizedTitle}_audio.mp3`
-          : `${sanitizedTitle}_${format.quality || 'video'}.mp4`;
+          ? `${sanitizedTitle}_audio.m4a`
+          : `${sanitizedTitle}${type === 'video' && (format as VideoFormat).height ? `_${(format as VideoFormat).height}p` : ''}.mp4`;
       }
       
       link.download = filename;

@@ -38,11 +38,14 @@ export async function POST(request: NextRequest) {
     }
 
     const sanitizedTitle = videoTitle.replace(/[^\w\s.-]/gi, '').trim().substring(0, 100);
+    const qualityTag = format.height ? `_${format.height}p` : '';
     const filename = type === 'video' 
-      ? `${sanitizedTitle}.${format.container || 'mp4'}`
-      : `${sanitizedTitle}.${format.container || 'm4a'}`;
+      ? `${sanitizedTitle}${qualityTag}.mp4`
+      : `${sanitizedTitle}_audio.m4a`;
 
     console.log('Generated filename:', filename);
+    console.log('Original video title:', videoTitle);
+    console.log('Sanitized title:', sanitizedTitle);
 
     // Method 1: Try yt-dlp first (most reliable for current YouTube)
     try {
@@ -51,8 +54,8 @@ export async function POST(request: NextRequest) {
       const ytdlpOptions = [
         '--no-check-certificates',
         '--no-warnings',
-        '--prefer-free-formats',
-        '--merge-output-format', 'mp4',
+        '--merge-output-format', 'mp4', // Force MP4 container
+        '--remux-video', 'mp4', // Remux to MP4 if needed
         '--add-header', 'referer:youtube.com',
         '--add-header', 'user-agent:Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         '-o', '-', // Output to stdout
@@ -129,10 +132,14 @@ export async function POST(request: NextRequest) {
       console.log('YT-DLP command:', 'yt-dlp', ytdlpOptions.join(' '));
       console.log('Target quality:', format.height ? `${format.height}p (${format.width || format.height * 16/9}x${format.height})` : 'Best available');
 
-      // Set headers for download
+      // Set headers for download - properly encode filename
       const headers = new Headers();
       headers.set('Content-Type', 'application/octet-stream');
-      headers.set('Content-Disposition', `attachment; filename="${filename}"`);
+      
+      // Properly encode filename for Content-Disposition header
+      const encodedFilename = encodeURIComponent(filename).replace(/['()]/g, escape);
+      headers.set('Content-Disposition', `attachment; filename="${filename}"; filename*=UTF-8''${encodedFilename}`);
+      
       // Add quality info header
       if (format.height) {
         headers.set('X-Quality', `${format.height}p`);
